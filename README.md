@@ -6,178 +6,185 @@
   [![ESP32](https://img.shields.io/badge/ESP32-embedded-blue?logo=espressif)](https://www.espressif.com/)
   [![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python)](https://www.python.org/)
   [![Flutter](https://img.shields.io/badge/Flutter-Mobile-02569B?logo=flutter)](https://flutter.dev/)
-  [![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Regression-orange)](#aprendizaje-automático)
-  [![Status](https://img.shields.io/badge/Estado-Investigación-orange)](#descripción-general)
+  [![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Regression-orange)](#machine-learning)
+  [![Status](https://img.shields.io/badge/Status-Research-orange)](#overview)
 
-  **Plataforma integrada para la detección y cuantificación de contaminantes ambientales mediante sensores electroquímicos, instrumentación portátil y aprendizaje automático.**
+  **Integrated platform for the detection and quantification of environmental contaminants using electrochemical sensors, portable instrumentation, and machine learning.**
+
 </div>
 
 ---
 
-## Descripción general
+## Overview
 
-**SENSA (Smart Environmental Nanofiber Sensing Architecture)** es una plataforma de investigación que integra electrónica analógica, sistemas embebidos, sensores basados en nanofibras, aplicaciones de adquisición, análisis de datos, y modelos de aprendizaje automático.
+**SENSA (Smart Environmental Nanofiber Sensing Architecture)** is a research platform that integrates analog electronics, embedded systems, nanofiber-based sensors, data acquisition and analysis applications, and machine learning models.
 
-El desarrollo se enfoca en la detección y estimación de la concentración de iones cobre (Cu²⁺) en muestras acuosas mediante un potenciostato portátil basado en ESP32 y una celda electroquímica de tres electrodos, con un electrodo de trabajo modificado con nanofibras de poliacrilonitrilo (PAN) y nanopartículas de plata (AgNPs).
+The portable potentiostat is powered by a rechargeable battery and communicates with the applications exclusively through Bluetooth Low Energy (BLE). The USB port is used solely for battery charging.
 
-El ecosistema comprende:
+The project focuses on the detection and estimation of copper ion (Cu²⁺) concentrations in aqueous samples using an ESP32-based portable potentiostat and a three-electrode electrochemical cell, with a working electrode modified with polyacrylonitrile (PAN) nanofibers and silver nanoparticles (AgNPs).
 
-- Potenciostato SENSA: hardware y firmware para la generación de potenciales y adquisición de señales electroquímicas.
-- SENSA Desktop: adquisición, visualización y procesamiento de mediciones.
-- SENSA Cells: organización, procesamiento y análisis de datos de celdas electroquímicas.
-- SENSA Training: extracción de características, entrenamiento y evaluación de modelos de aprendizaje automático.
-- Aplicación móvil SENSA: interfaz portátil desarrollada con Flutter.
+The SENSA ecosystem includes:
 
-## Arquitectura del sistema
+- SENSA Potentiostat: hardware and firmware for potential generation and electrochemical signal acquisition.
+- SENSA Desktop: measurement acquisition, visualization, and processing.
+- SENSA Cells: organization, processing, and analysis of electrochemical cell data.
+- SENSA Training: feature extraction, machine learning model training, and evaluation.
+- SENSA Mobile App: a portable interface developed with Flutter.
+
+## System Architecture
 
 ```mermaid
 flowchart TD
-    A["Celda electroquímica<br/>WE: PAN/AgNPs · RE · CE"] <-->|"Potencial y corriente"| B["Potenciostato analógico<br/>TL084 · AD620 · TIA · acondicionamiento"]
-    B <-->|"Control y adquisición"| C["ESP32<br/>PWM · ADC"]
-    C <-->|"USB Serial"| D["SENSA Desktop<br/>Adquisición y visualización"]
-    C <-->|"Bluetooth"| E["Aplicación móvil SENSA"]
-    D -->|"Curvas y archivos CSV"| F["SENSA Cells<br/>Organización y procesamiento"]
-    F -->|"Dataset y características"| G["SENSA Training<br/>Entrenamiento y validación"]
-    G -->|"Modelos exportados"| H["Estimación de Cu²⁺"]
-    D -.->|"Datos de nuevos experimentos"| H
+    A["Electrochemical cell<br/>WE: PAN/AgNPs · RE · CE"] <-->|"Potential and current"| B["Analog potentiostat<br/>TL084 · TIA · signal conditioning"]
+    B <-->|"Control and acquisition"| C["ESP32<br/>PWM · ADC"]
+    C <-->|"BLE"| D["SENSA Desktop<br/>Acquisition and visualization"]
+    C <-->|"BLE"| E["SENSA Mobile App"]
+    D -->|"Curves and CSV files"| F["SENSA Cells<br/>Data organization and processing"]
+    F -->|"Dataset and features"| G["SENSA Training<br/>Training and validation"]
+    G -->|"Exported models"| H["Cu²⁺ concentration estimation"]
+    D -.->|"New experimental data"| H
+    U["USB port<br/>Charging only"] -->|"Battery charging"| V["Rechargeable battery"]
+    V -->|"Power supply"| C
+    V -->|"Power supply"| B
 ```
 
-## Hardware: Potenciostato SENSA
+## Hardware: SENSA Potentiostat
 
-El potenciostato implementa una arquitectura de tres electrodos y un sistema de realimentación analógica que permite controlar el potencial aplicado a la celda y medir la corriente resultante.
+The potentiostat implements a three-electrode architecture with an analog feedback control system to regulate the potential applied to the electrochemical cell and measure the resulting current.
 
-### Principales componentes
+### Main Components
 
-| Componente | Función |
+| Component | Function |
 | --- | --- |
-| ESP32 | Control del sistema, generación de señales y adquisición digital |
-| TL084 | Etapas de control y acondicionamiento analógico |
-| AD620 | Amplificación instrumental de señales |
-| TIA | Conversión de corriente electroquímica en voltaje |
-| Circuito de acondicionamiento | Filtrado, escalamiento y adaptación de las señales |
-| Alimentación analógica ±12 V | Alimentación de las etapas analógicas |
+| ESP32 | System control, signal generation, and digital acquisition |
+| TL084 | Analog control and signal conditioning stages |
+| TIA (Transimpedance Amplifier) | Conversion of electrochemical current into voltage |
+| Signal conditioning circuit | Signal filtering, scaling, and conditioning |
+| ±12 V analog power supply | Power supply for the analog stages |
+| Rechargeable battery | Portable power supply for the system |
+| USB port | Battery charging only; no data transfer |
 
 ### Firmware
 
-El firmware del ESP32 se encarga de:
+The ESP32 firmware is responsible for:
 
-- Generar barridos y formas de onda mediante PWM.
-- Aplicar los parámetros correspondientes a cada técnica electroquímica.
-- Adquirir las señales analógicas mediante el ADC.
-- Transmitir los datos al software de adquisición.
-- Facilitar la comunicación USB Serial y Bluetooth.
-- Coordinar la ejecución de los experimentos.
+- Generating potential sweeps and waveforms using PWM.
+- Applying the parameters corresponding to each electrochemical technique.
+- Acquiring analog signals through the ADC.
+- Transmitting data to the acquisition software.
+- Establishing wireless Bluetooth Low Energy (BLE) communication to exchange measurements and control parameters.
+- Coordinating experimental procedures.
 
-## Sensor y celda electroquímica
+## Sensor and Electrochemical Cell
 
-La celda emplea una configuración de tres electrodos:
+The electrochemical cell uses a three-electrode configuration:
 
-| Electrodo | Material o configuración |
+| Electrode | Material or configuration |
 | --- | --- |
-| WE — Electrodo de trabajo | Membrana de nanofibras PAN/AgNPs |
-| RE — Electrodo de referencia | Ag/AgCl |
-| CE — Contraelectrodo | Grafito |
+| WE — Working Electrode | PAN/AgNPs nanofiber membrane |
+| RE — Reference Electrode | Ag/AgCl |
+| CE — Counter Electrode | Graphite |
 
-El estudio emplea soluciones acuosas con concentraciones conocidas de Cu²⁺ y KCl 1 M como electrolito de soporte. La incorporación de nanopartículas de plata en las nanofibras PAN forma parte del diseño y evaluación experimental del sensor.
+The study uses aqueous solutions with known Cu²⁺ concentrations and 1 M KCl as the supporting electrolyte. The incorporation of silver nanoparticles into PAN nanofibers is part of the sensor design and experimental evaluation.
 
-## Técnicas electroquímicas
+## Electrochemical Techniques
 
-| Técnica | Sigla | Propósito |
+| Technique | Abbreviation | Purpose |
 | --- | --- | --- |
-| Voltametría cíclica | CV | Caracterización de la respuesta electroquímica mediante ciclos de potencial |
-| Voltametría de barrido lineal | LSV | Obtención de curvas corriente-potencial para el análisis de Cu²⁺ |
-| Cronoamperometría | CA | Evaluación de la respuesta de corriente a lo largo del tiempo |
+| Cyclic Voltammetry | CV | Characterization of the electrochemical response through potential cycles |
+| Linear Sweep Voltammetry | LSV | Acquisition of current–potential curves for Cu²⁺ analysis |
+| Chronoamperometry | CA | Evaluation of the current response over time |
 
-## Protocolo experimental
+## Experimental Protocol
 
-El protocolo experimental permite obtener señales electroquímicas comparables entre celdas y concentraciones de cobre.
+The experimental protocol provides comparable electrochemical signals across different cells and copper concentrations.
 
-Para cada celda, el registro experimental comprende las siguientes mediciones:
+The experimental record for each cell comprises seven measurements:
 
-| N.º | Medición | Condición |
+| No. | Measurement | Condition |
 | --- | --- | --- |
-| 1 | CA | Blanco de KCl |
-| 2 | CV | Blanco de KCl |
-| 3 | CA | Solución con Cu²⁺ |
-| 4 | CV | Solución con Cu²⁺ |
-| 5 | LSV 1 | Solución con Cu²⁺ |
-| 6 | LSV 2 | Solución con Cu²⁺ |
-| 7 | LSV 3 | Solución con Cu²⁺ |
+| 1 | CA | KCl blank |
+| 2 | CV | KCl blank |
+| 3 | CA | Cu²⁺ solution |
+| 4 | CV | Cu²⁺ solution |
+| 5 | LSV 1 | Cu²⁺ solution |
+| 6 | LSV 2 | Cu²⁺ solution |
+| 7 | LSV 3 | Cu²⁺ solution |
 
-Las mediciones se almacenan para su procesamiento posterior. Según la configuración de análisis, se evalúan las curvas originales y la sustracción de la señal del blanco respecto de las mediciones correspondientes, el promedio de curvas, la extracción de características y la estimación de concentración.
+Measurements are stored for subsequent processing. Depending on the analysis configuration, the workflow evaluates the original curves and blank-subtracted signals, curve averaging, feature extraction, and concentration estimation.
 
-En la etapa de análisis voltamétrico se considera una región de interés de 0.20 a 0.60 V, de acuerdo con la metodología experimental empleada.
+A potential region of interest (ROI) from 0.20 to 0.60 V is considered during voltammetric analysis, according to the experimental methodology.
 
-## Ecosistema de aplicaciones
+## Software Ecosystem
 
 ### SENSA Desktop
 
-Aplicación de escritorio desarrollada en Python y PyQt para la interacción con el potenciostato.
+A desktop application developed using Python and PyQt to interact with the potentiostat.
 
-**Funciones principales:**
+**Main Features:**
 
-- Comunicación con el ESP32 mediante puerto serial.
-- Configuración de experimentos CV, LSV y CA.
-- Adquisición y visualización de voltaje y corriente en tiempo real.
-- Visualización de voltamogramas y cronoamperogramas.
-- Exportación de mediciones en archivos CSV.
-- Procesamiento y comparación de curvas electroquímicas.
-- Herramientas de análisis, historial y cálculo de diluciones.
+- Wireless communication with the ESP32 exclusively through Bluetooth Low Energy (BLE).
+- Configuration of CV, LSV, and CA experiments.
+- Real-time voltage and current acquisition and visualization.
+- Visualization of voltammograms and chronoamperograms.
+- Export of measurements to CSV files.
+- Processing and comparison of electrochemical curves.
+- Analysis tools, measurement history, and dilution calculations.
 
 ### SENSA Cells
 
-Herramienta orientada a la gestión y análisis de las mediciones obtenidas con las celdas electroquímicas.
+A tool designed to manage and analyze measurements acquired from electrochemical cells.
 
-**Funciones principales:**
+**Main Features:**
 
-- Organización de archivos experimentales por celda y concentración.
-- Procesamiento de las mediciones conforme al protocolo experimental.
-- Visualización y comparación de curvas.
-- Preparación de datos para el análisis de Cu²⁺.
-- Aplicación de los procedimientos de procesamiento definidos en el estudio.
+- Organization of experimental files by cell and concentration.
+- Measurement processing according to the experimental protocol.
+- Curve visualization and comparison.
+- Data preparation for Cu²⁺ analysis.
+- Implementation of the processing procedures defined in the study.
 
 ### SENSA Training
 
-Software orientado al entrenamiento, comparación y evaluación de modelos de regresión para estimar la concentración de Cu²⁺ a partir de señales electroquímicas.
+Software designed to train, compare, and evaluate regression models for estimating Cu²⁺ concentration from electrochemical signals.
 
-**Funciones principales:**
+**Main Features:**
 
-- Importación de datos experimentales.
-- Extracción y selección de características.
-- Comparación de señales con y sin sustracción del blanco.
-- Configuración de hiperparámetros.
-- Entrenamiento y validación cruzada.
-- Visualización de valores reales frente a estimados.
-- Evaluación de errores y métricas de rendimiento.
-- Exportación de modelos en formatos compatibles, como PKL y ONNX.
+- Experimental data import.
+- Feature extraction and selection.
+- Comparison of signals with and without blank subtraction.
+- Hyperparameter configuration.
+- Model training and cross-validation.
+- Visualization of actual versus predicted concentrations.
+- Error analysis and performance evaluation.
+- Model export in compatible formats, including PKL and ONNX.
 
-### Aplicación móvil SENSA
+### SENSA Mobile App
 
-Aplicación desarrollada con Flutter, orientada a facilitar la interacción portátil con el sistema.
+A Flutter-based mobile application designed to provide portable interaction with the system.
 
-**Funciones principales:**
+**Main Features:**
 
-- Conectividad Bluetooth con el ESP32.
-- Interfaz de monitoreo portátil.
-- Visualización de mediciones electroquímicas.
-- Interacción con el sistema durante la ejecución de experimentos.
+- Bluetooth Low Energy (BLE) connectivity with the ESP32.
+- Portable monitoring interface.
+- Visualization of electrochemical measurements.
+- Interaction with the system during experimental procedures.
 
-## Aprendizaje automático
+## Machine Learning
 
-La metodología de aprendizaje automático busca establecer una relación entre las características extraídas de las señales electroquímicas y la concentración de Cu²⁺ en las muestras.
+The machine learning methodology establishes a relationship between features extracted from electrochemical signals and the Cu²⁺ concentration in the samples.
 
-### Flujo de procesamiento
+### Data Processing Workflow
 
 ```mermaid
 flowchart LR
-    A["Datos CSV"] --> B["Preprocesamiento"]
-    B --> C["Extracción de características"]
-    C --> D["Entrenamiento"]
-    D --> E["Validación"]
-    E --> F["Estimación de Cu²⁺"]
+    A["CSV data"] --> B["Preprocessing"]
+    B --> C["Feature extraction"]
+    C --> D["Model training"]
+    D --> E["Validation"]
+    E --> F["Cu²⁺ concentration estimation"]
 ```
 
-### Modelos evaluados
+### Evaluated Models
 
 - Extra Trees Regressor (ETR).
 - Random Forest Regressor (RFR).
@@ -186,66 +193,68 @@ flowchart LR
 - Partial Least Squares Regression (PLSR).
 - Multilayer Perceptron (MLP).
 
-### Evaluación
+### Performance Evaluation
 
-Se consideran las métricas:
+The following evaluation metrics are considered:
 
-- Coeficiente de determinación (R²).
-- Error absoluto medio (MAE).
-- Raíz del error cuadrático medio (RMSE).
-- Error absoluto y porcentual de las estimaciones.
+- Coefficient of determination (R²).
+- Mean Absolute Error (MAE).
+- Root Mean Square Error (RMSE).
+- Absolute and percentage estimation errors.
 
-El conjunto experimental incluye concentraciones de 1, 10, 50 y 100 ppm de Cu²⁺. Las señales del blanco intervienen en el procesamiento según la configuración experimental; no se consideran aquí una clase de concentración del modelo de regresión.
+The experimental dataset includes Cu²⁺ concentrations of 1, 10, 50, and 100 ppm. Blank signals are used for preprocessing according to the experimental configuration and are not included as an additional target concentration in the regression dataset.
 
-Los modelos y técnicas se evalúan bajo condiciones experimentales controladas. El desempeño observado no implica automáticamente la misma exactitud en muestras naturales ni constituye una validación para uso regulatorio.
+The models and techniques are evaluated under controlled experimental conditions. The observed performance does not automatically imply equivalent accuracy in natural samples or establish validation for regulatory use.
 
-## Aplicaciones de investigación
+## Research Applications
 
-- Detección y cuantificación electroquímica de cobre.
-- Desarrollo de sensores electroquímicos basados en nanofibras.
-- Monitoreo ambiental experimental.
-- Investigación de contaminantes en muestras acuosas.
-- Instrumentación electroquímica portátil.
-- Aprendizaje automático aplicado a señales electroquímicas.
-- Investigación académica y enseñanza en laboratorios.
+- Electrochemical detection and quantification of copper.
+- Development of nanofiber-based electrochemical sensors.
+- Experimental environmental monitoring.
+- Investigation of contaminants in aqueous samples.
+- Portable electrochemical instrumentation.
+- Machine learning applied to electrochemical signals.
+- Academic research and laboratory education.
 
-## Organización del proyecto
+## Project Organization
 
-Los componentes del proyecto se distribuyen en los siguientes módulos funcionales:
+The project consists of the following functional modules:
 
-| Módulo | Contenido |
+| Module | Contents |
 | --- | --- |
-| Hardware | Esquemáticos, diseño electrónico y PCB |
-| Firmware | Código fuente y control del ESP32 |
-| SENSA Desktop | Adquisición, visualización y análisis |
-| SENSA Cells | Procesamiento de celdas y datos experimentales |
-| SENSA Training | Dataset, características, entrenamiento y modelos |
-| Flutter App | Aplicación móvil |
-| Documentation | Documentación técnica y metodología |
-| Assets | Recursos gráficos del proyecto |
+| Hardware | Schematics, electronic design, and PCB |
+| Firmware | ESP32 source code and device control |
+| SENSA Desktop | Data acquisition, visualization, and analysis |
+| SENSA Cells | Electrochemical cell data and experimental data processing |
+| SENSA Training | Dataset, features, training, and models |
+| Flutter App | Mobile application |
+| Documentation | Technical documentation and methodology |
+| Assets | Project graphic resources |
 
-## Instalación y puesta en marcha
+## Installation and Getting Started
 
-1. Consultar los esquemáticos y conectar el hardware del potenciostato.
-2. Cargar el firmware correspondiente en el ESP32.
-3. Configurar el entorno de Python e instalar las dependencias de la aplicación que se utilizará.
-4. Ejecutar SENSA Desktop y establecer la comunicación con el dispositivo.
-5. Configurar y realizar un experimento electroquímico.
-6. Guardar los archivos de medición en formato CSV.
-7. Procesar las mediciones en SENSA Cells y, cuando corresponda, utilizar SENSA Training para el análisis y la estimación.
-8. Opcionalmente, configurar la aplicación Flutter y establecer la comunicación Bluetooth.
+1. Review the schematics and connect the potentiostat hardware.
+2. Upload the corresponding firmware to the ESP32.
+3. Configure the Python environment and install the dependencies required by the selected application.
+4. Launch SENSA Desktop and establish a BLE connection with the device.
+5. Configure and perform an electrochemical experiment.
+6. Save the measurement files in CSV format.
+7. Process the measurements in SENSA Cells and, when applicable, use SENSA Training for analysis and concentration estimation.
+8. Optionally, configure the Flutter mobile application and establish a BLE connection.
 
-Los requisitos específicos de instalación y las instrucciones de cada módulo dependen de su versión.
+The USB port is used exclusively for battery charging. It is not used for communication or measurement data transfer during system operation.
 
-## Estado del proyecto
+Specific installation requirements and instructions for each module depend on its version.
 
-SENSA se encuentra orientado a la investigación y validación experimental de un sistema integrado de detección electroquímica y cuantificación de Cu²⁺.
+## Project Status
 
-El trabajo reúne el diseño y construcción del potenciostato, la evaluación del sensor, la adquisición de señales, el desarrollo de aplicaciones de software y la evaluación de técnicas de aprendizaje automático.
+SENSA is designed for research and experimental validation of an integrated system for electrochemical detection and quantification of Cu²⁺.
 
-## Citación
+The project brings together potentiostat design and construction, sensor evaluation, signal acquisition, software application development, and the evaluation of machine learning techniques.
 
-Si utilizas este proyecto en una investigación, puedes citar el repositorio de la siguiente manera:
+## Citation
+
+If you use this project in your research, please cite the repository as follows:
 
 ```bibtex
 @misc{torres2026sensa,
@@ -257,15 +266,15 @@ Si utilizas este proyecto en una investigación, puedes citar el repositorio de 
 }
 ```
 
-## Licencia y uso
+## License and Usage
 
-Consulta el archivo [LICENSE](LICENSE), si está disponible en el repositorio, para conocer las condiciones de uso y distribución del código y los demás recursos del proyecto.
+Refer to the repository's [LICENSE](LICENSE) file, if available, for the terms governing the use and distribution of the source code and other project resources.
 
-## Autores
+## Author
 
 **Evelin Torres**
 
-Desarrollo de una plataforma de instrumentación electroquímica que integra electrónica analógica, sistemas embebidos, sensores basados en nanofibras, aplicaciones de escritorio y móviles, procesamiento de señales y aprendizaje automático.
+Development of an electrochemical instrumentation platform integrating analog electronics, embedded systems, nanofiber-based sensors, desktop and mobile applications, signal processing, and machine learning.
 
 ---
 
